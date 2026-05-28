@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HAHM – Hospitality · Travel · Experiences</title>
+  <meta name="robots" content="noindex, nofollow"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    :root {
+      --navy: #0d1b3e;
+      --navy-mid: #152548;
+      --navy-light: #1e3460;
+      --gold: #c9a84c;
+      --gold-light: #e2c47a;
+      --gold-pale: #f5e6c0;
+      --cream: #f8f4ed;
+      --white: #ffffff;
+      --text: #1a1a2e;
+      --text-muted: #6b7280;
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --border: rgba(201,168,76,0.2);
+      --shadow: 0 20px 60px rgba(13,27,62,0.15);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--cream); color: var(--text); font-family: 'DM Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+    #root { min-height: 100vh; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--cream); }
+    ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
+    input, select, textarea { font-family: 'DM Sans', sans-serif; }
+    input:-webkit-autofill, input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+      -webkit-text-fill-color: var(--text) !important;
+    }
+    button { font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s; }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+    .animate { animation: fadeIn 0.4s ease forwards; }
+    .shimmer { background: linear-gradient(90deg, var(--gold-pale) 25%, var(--gold-light) 50%, var(--gold-pale) 75%); background-size: 200% 100%; animation: shimmer 2s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    /* Mobile nav */
+    @media (max-width: 680px) {
+      .desktop-tabs { display: none !important; }
+      .mobile-menu-btn { display: flex !important; }
+    }
+    .mobile-menu-btn { display: none; background: none; border: none; color: var(--gold); font-size: 22px; cursor: pointer; }
+    .nav-drawer {
+      position: fixed; top: 64px; left: 0; right: 0; background: var(--navy);
+      border-bottom: 2px solid var(--gold); z-index: 99; padding: 1rem;
+      display: flex; flex-direction: column; gap: 6px;
+      animation: slideDown 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+/* ═══════════════════════════════════════════════
+   CONSTANTS & CONFIG
+═══════════════════════════════════════════════ */
+const ADMIN_CREDS = { phone: "03224963325", password: "admin123" };
+const EASYPAISA_ACCOUNT = "0322-4963325";
+const REFERRAL_BONUS_PERCENT = 5; // 5% of referee's deposit credited to referrer
+
+const LEVELS = [
+  {
+    id: 1, name: "Silver", emoji: "🥈",
+    deposit: 3000,
+    tasksPerDay: 3,
+    rewardPerTask: 3000 / 28 / 3,
+    color: "#6b7280", bg: "#f3f4f6",
+    description: "Entry-level plan. Recover 50% in 14 days, full in 28 days.",
+    tasks: [
+      { id: "s1", title: "Watch HAHM Intro Video", url: "https://youtube.com", description: "Watch our introduction to HAHM platform (3 min)" },
+      { id: "s2", title: "Follow HAHM on Instagram", url: "https://instagram.com", description: "Follow our official Instagram page" },
+      { id: "s3", title: "Join HAHM WhatsApp Group", url: "https://wa.me/923224963325", description: "Join our official community group" },
+    ]
+  },
+  {
+    id: 2, name: "Gold", emoji: "🥇",
+    deposit: 7000,
+    tasksPerDay: 5,
+    rewardPerTask: 7000 / 28 / 5,
+    color: "#c9a84c", bg: "#fef9ec",
+    description: "Mid-tier plan. Higher daily earnings with 5 tasks per day.",
+    tasks: [
+      { id: "g1", title: "Watch HAHM Gold Tutorial", url: "https://youtube.com", description: "Watch the Gold member tutorial (5 min)" },
+      { id: "g2", title: "Rate HAHM on Google", url: "https://google.com", description: "Leave a 5-star review on Google" },
+      { id: "g3", title: "Share HAHM on Facebook", url: "https://facebook.com", description: "Share our page on your Facebook timeline" },
+      { id: "g4", title: "Subscribe to HAHM Newsletter", url: "https://hahm.com", description: "Subscribe to stay updated" },
+      { id: "g5", title: "Watch HAHM Travel Promo", url: "https://youtube.com", description: "Watch our latest travel promotional video" },
+    ]
+  },
+  {
+    id: 3, name: "Platinum", emoji: "💎",
+    deposit: 15000,
+    tasksPerDay: 8,
+    rewardPerTask: 15000 / 28 / 8,
+    color: "#1e3460", bg: "#eef2ff",
+    description: "Premium plan. Maximum daily rewards with 8 tasks per day.",
+    tasks: [
+      { id: "p1", title: "Watch HAHM Platinum Series Ep.1", url: "https://youtube.com", description: "Exclusive platinum member video series" },
+      { id: "p2", title: "Follow HAHM Twitter/X", url: "https://twitter.com", description: "Follow and retweet our latest post" },
+      { id: "p3", title: "Watch HAHM Travel Package Video", url: "https://youtube.com", description: "Watch our premium travel packages" },
+      { id: "p4", title: "Join HAHM Telegram Channel", url: "https://t.me/hahm", description: "Join our official Telegram channel" },
+      { id: "p5", title: "Subscribe HAHM YouTube", url: "https://youtube.com", description: "Subscribe and hit the bell icon" },
+      { id: "p6", title: "Share HAHM on WhatsApp Status", url: "https://wa.me", description: "Share our promo image to your status" },
+      { id: "p7", title: "Watch HAHM Hotel Tour", url: "https://youtube.com", description: "Tour of our partner hotel properties" },
+      { id: "p8", title: "Complete HAHM Profile Quiz", url: "https://hahm.com", description: "Short quiz about travel preferences" },
+    ]
+  }
+];
+
+function generateId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
+function generateReferralCode(phone) { return "HAHM" + phone.slice(-4).toUpperCase(); }
+function formatPKR(n) { return "Rs " + Number(n).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function formatDate(ts) { return new Date(ts).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" }); }
+
+const INIT = {
+  users: [],
+  deposits: [],
+  withdrawals: [],
+  taskLogs: [],
+  notifications: [],   // admin alerts
+  userNotifs: [],      // { id, userId, message, type, ts, read }
+  balanceAdjustments: [], // { id, userId, amount, note, ts, adminNote }
+};
+
+/* ═══════════════════════════════════════════════
+   STYLE HELPERS
+═══════════════════════════════════════════════ */
+const C = {
+  page: { minHeight: "100vh", background: "var(--cream)", fontFamily: "'DM Sans', sans-serif" },
+  nav: {
+    background: "var(--navy)", borderBottom: "2px solid var(--gold)",
+    padding: "0 1.5rem", display: "flex", alignItems: "center",
+    justifyContent: "space-between", height: 64, position: "sticky", top: 0, zIndex: 100,
+    boxShadow: "0 4px 20px rgba(13,27,62,0.3)"
+  },
+  navLogo: { display: "flex", alignItems: "center", gap: 10 },
+  logoText: { fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 700, color: "var(--gold)", letterSpacing: 3 },
+  logoSub: { fontSize: 9, color: "var(--gold-pale)", letterSpacing: 2, textTransform: "uppercase", marginTop: -2 },
+  card: { background: "#fff", borderRadius: 16, padding: "1.5rem", boxShadow: "0 4px 20px rgba(13,27,62,0.08)", border: "1px solid rgba(201,168,76,0.15)" },
+  cardNavy: { background: "var(--navy)", borderRadius: 16, padding: "1.5rem", boxShadow: "0 8px 32px rgba(13,27,62,0.25)", border: "1px solid var(--gold)" },
+  btnGold: { background: "linear-gradient(135deg, var(--gold), #b8962f)", color: "#fff", border: "none", borderRadius: 10, padding: "12px 28px", fontSize: 14, fontWeight: 600, cursor: "pointer", letterSpacing: 0.5 },
+  btnNavy: { background: "var(--navy)", color: "var(--gold)", border: "2px solid var(--gold)", borderRadius: 10, padding: "10px 24px", fontSize: 14, fontWeight: 600, cursor: "pointer" },
+  btnGhost: { background: "none", color: "var(--text-muted)", border: "1px solid #e5e7eb", borderRadius: 8, padding: "8px 18px", fontSize: 13, cursor: "pointer" },
+  btnDanger: { background: "#fef2f2", color: "var(--danger)", border: "1px solid #fecaca", borderRadius: 8, padding: "7px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" },
+  btnSuccess: { background: "#f0fdf4", color: "var(--success)", border: "1px solid #bbf7d0", borderRadius: 8, padding: "7px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" },
+  btnWarning: { background: "#fef9ec", color: "var(--warning)", border: "1px solid #fcd34d", borderRadius: 8, padding: "7px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" },
+  input: { width: "100%", border: "1.5px solid #e5e7eb", borderRadius: 10, padding: "11px 14px", fontSize: 14, color: "var(--text)", background: "#fff", outline: "none", boxSizing: "border-box", fontFamily: "'DM Sans', sans-serif" },
+  label: { fontSize: 11, fontWeight: 600, color: "var(--navy)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 6, display: "block" },
+  badge: (type) => {
+    const map = {
+      pending:   { bg: "#fef9ec", color: "#b45309", border: "#fcd34d" },
+      approved:  { bg: "#f0fdf4", color: "#059669", border: "#bbf7d0" },
+      rejected:  { bg: "#fef2f2", color: "#dc2626", border: "#fecaca" },
+      active:    { bg: "#f0fdf4", color: "#059669", border: "#bbf7d0" },
+      suspended: { bg: "#fef2f2", color: "#dc2626", border: "#fecaca" },
+      silver:    { bg: "#f3f4f6", color: "#6b7280", border: "#d1d5db" },
+      gold:      { bg: "#fef9ec", color: "#b45309", border: "#fcd34d" },
+      platinum:  { bg: "#eef2ff", color: "#4338ca", border: "#c7d2fe" },
+      info:      { bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
+      credit:    { bg: "#f0fdf4", color: "#059669", border: "#bbf7d0" },
+      debit:     { bg: "#fef2f2", color: "#dc2626", border: "#fecaca" },
+    };
+    const s = map[type] || map.pending;
+    return { background: s.bg, color: s.color, border: `1px solid ${s.border}`, borderRadius: 20, padding: "3px 12px", fontSize: 12, fontWeight: 600, display: "inline-block" };
+  },
+  grid2: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 },
+  grid3: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 },
+  flexRow: { display: "flex", gap: 12, alignItems: "center" },
+};
+
+/* ═══════════════════════════════════════════════
+   LOGO
+═══════════════════════════════════════════════ */
+function HAHMLogo({ size = 40 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
+      <path d="M50 5 L85 25 L95 65 L50 95 L5 65 L15 25 Z" fill="var(--navy)" stroke="var(--gold)" strokeWidth="2"/>
+      <circle cx="50" cy="52" r="28" fill="none" stroke="var(--gold)" strokeWidth="2"/>
+      <text x="50" y="68" textAnchor="middle" fontFamily="Cormorant Garamond, serif" fontSize="28" fontWeight="700" fill="var(--gold)">H</text>
+    </svg>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+function Toast({ toast }) {
+  if (!toast) return null;
+  return (
+    <div style={{
+      position: "fixed", bottom: 24, right: 24, zIndex: 9999,
+      background: toast.type === "error" ? "var(--danger)" : toast.type === "warning" ? "var(--warning)" : "var(--navy)",
+      color: "#fff", padding: "14px 22px", borderRadius: 12, fontSize: 14, fontWeight: 500,
+      boxShadow: "0 8px 32px rgba(0,0,0,0.25)", borderLeft: "4px solid var(--gold)",
+      animation: "slideDown 0.3s ease", maxWidth: 340
+    }}>
+      {toast.msg}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════ */
+function Nav({ user, isAdmin, onLogout, activeTab, setTab, pendingCount, unreadNotifs }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const userTabs = [["dashboard","🏠 Dashboard"],["tasks","✅ Tasks"],["deposit","💰 Deposit"],["withdraw","💸 Withdraw"],["referral","🤝 Referral"],["profile","👤 Profile"],["notifs","🔔 Alerts"]];
+  const adminTabs = [["overview","📊 Overview"],["users","👥 Users"],["deposits","💰 Deposits"],["withdrawals","💸 Withdrawals"],["adjust","⚖️ Balance"],["broadcast","📢 Broadcast"],["alerts","🔔 Alerts"]];
+  const tabs = isAdmin ? adminTabs : userTabs;
+
+  const TabBtn = ({ k, l }) => (
+    <button onClick={() => { setTab(k); setDrawerOpen(false); }} style={{
+      background: activeTab === k ? "var(--gold)" : "none",
+      color: activeTab === k ? "var(--navy)" : "var(--gold-pale)",
+      border: "none", borderRadius: 8, padding: "8px 13px", fontSize: 12,
+      fontWeight: 600, cursor: "pointer", transition: "all 0.2s",
+      position: "relative", whiteSpace: "nowrap"
+    }}>
+      {l}
+      {k === "notifs" && unreadNotifs > 0 && (
+        <span style={{ position: "absolute", top: 2, right: 2, background: "var(--danger)", color: "#fff", borderRadius: "50%", width: 16, height: 16, fontSize: 9, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{unreadNotifs}</span>
+      )}
+      {(k === "withdrawals" || k === "deposits") && pendingCount > 0 && isAdmin && (
+        <span style={{ position: "absolute", top: 2, right: 2, background: "var(--danger)", color: "#fff", borderRadius: "50%", width: 16, height: 16, fontSize: 9, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>!</span>
+      )}
+    </button>
+  );
+
+  return (
+    <>
+      <nav style={C.nav}>
+        <div style={C.navLogo}>
+          <HAHMLogo size={32}/>
+          <div>
+            <div style={{ ...C.logoText, fontSize: 18 }}>HAHM</div>
+            <div style={{ ...C.logoSub, display: "none", fontSize: 8 }}>HTX</div>
+          </div>
+        </div>
+        {/* Desktop */}
+        <div className="desktop-tabs" style={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
+          {tabs.map(([k,l]) => <TabBtn key={k} k={k} l={l}/>)}
+          <div style={{ width: 1, height: 24, background: "rgba(201,168,76,0.3)", margin: "0 6px" }}/>
+          {user && <span style={{ fontSize: 11, color: "var(--gold-pale)", marginRight: 6 }}>
+            {isAdmin ? "👑 Admin" : `📱 ${user.phone}`}
+          </span>}
+          <button onClick={onLogout} style={{ ...C.btnNavy, padding: "6px 14px", fontSize: 12 }}>Logout</button>
+        </div>
+        {/* Mobile */}
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          {unreadNotifs > 0 && (
+            <span style={{ background: "var(--danger)", color: "#fff", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{unreadNotifs}</span>
+          )}
+          <button className="mobile-menu-btn" onClick={() => setDrawerOpen(o => !o)}>
+            {drawerOpen ? "✕" : "☰"}
+          </button>
+        </div>
+      </nav>
+      {drawerOpen && (
+        <div className="nav-drawer">
+          {tabs.map(([k,l]) => <TabBtn key={k} k={k} l={l}/>)}
+          <button onClick={onLogout} style={{ ...C.btnDanger, marginTop: 8, textAlign: "center" }}>Logout</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN APP
+═══════════════════════════════════════════════ */
+function App() {
+  const [state, setState] = useState(INIT);
+  const [view, setView] = useState("landing");
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [userTab, setUserTab] = useState("dashboard");
+  const [adminTab, setAdminTab] = useState("overview");
+
+  const [loginForm, setLoginForm] = useState({ phone: "", password: "" });
+  const [regForm, setRegForm] = useState({ phone: "", password: "", confirm: "", referral: "" });
+  const [depositForm, setDepositForm] = useState({ txId: "", note: "", levelId: "" });
+  const [withdrawForm, setWithdrawForm] = useState({ amount: "", easyPaisaNum: "" });
+  const [taskOpened, setTaskOpened] = useState({});
+
+  // Admin tools state
+  const [adjustForm, setAdjustForm] = useState({ userId: "", amount: "", note: "", type: "credit" });
+  const [broadcastMsg, setBroadcastMsg] = useState({ message: "", type: "info", targetUserId: "" });
+
+  // Password change
+  const [pwForm, setPwForm] = useState({ current: "", newPw: "", confirm: "" });
+
+  const showToast = useCallback((msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  const addAdminAlert = useCallback((message, type = "info") => {
+    setState(prev => ({
+      ...prev,
+      notifications: [{ id: generateId(), message, type, ts: Date.now() }, ...prev.notifications].slice(0, 200)
+    }));
+  }, []);
+
+  const pushUserNotif = useCallback((userId, message, type = "info") => {
+    setState(prev => ({
+      ...prev,
+      userNotifs: [{ id: generateId(), userId, message, type, ts: Date.now(), read: false }, ...prev.userNotifs].slice(0, 500)
+    }));
+  }, []);
+
+  function freshUser(id) { return state.users.find(u => u.id === id); }
+
+  useEffect(() => {
+    if (currentUser) {
+      const u = state.users.find(u => u.id === currentUser.id);
+      if (u) setCurrentUser(u);
+    }
+  }, [state.users]);
+
+  /* ── REGISTER ── */
+  function handleRegister() {
+    const { phone, password, confirm, referral } = regForm;
+    const cleaned = phone.replace(/\D/g, "");
+    if (cleaned.length < 11) return showToast("Enter a valid Pakistani phone number", "error");
+    if (password.length < 6)  return showToast("Password must be at least 6 characters", "error");
+    if (password !== confirm)  return showToast("Passwords do not match", "error");
+    if (state.users.find(u => u.phone === cleaned)) return showToast("This number is already registered", "error");
+
+    // Find referrer
+    let referrerId = null;
+    if (referral.trim()) {
+      const referrer = state.users.find(u => u.referralCode === referral.trim().toUpperCase());
+      if (referrer) referrerId = referrer.id;
+      else return showToast("Invalid referral code", "error");
+    }
+
+    const newUser = {
+      id: generateId(),
+      phone: cleaned,
+      password,
+      balance: 0,
+      totalEarned: 0,
+      levelId: null,
+      depositApproved: false,
+      status: "active",
+      joinedAt: Date.now(),
+      taskLog: {},
+      referredBy: referrerId,
+      referralCode: generateReferralCode(cleaned),
+      referralCount: 0,
+      referralEarnings: 0,
+    };
+    setState(prev => ({ ...prev, users: [...prev.users, newUser] }));
+    addAdminAlert(`🆕 New registration: ${cleaned}${referrerId ? " (referred)" : ""}`);
+    showToast("Account created! Please log in.");
+    setView("login");
+    setRegForm({ phone: "", password: "", confirm: "", referral: "" });
+  }
+
+  /* ── LOGIN ── */
+  function handleLogin() {
+    const cleaned = loginForm.phone.replace(/\D/g, "");
+    if (cleaned === ADMIN_CREDS.phone.replace(/\D/g, "") && loginForm.password === ADMIN_CREDS.password) {
+      setIsAdmin(true); setView("admin"); setAdminTab("overview");
+      setLoginForm({ phone: "", password: "" }); return;
+    }
+    const user = state.users.find(u => u.phone === cleaned && u.password === loginForm.password);
+    if (!user) return showToast("Invalid phone or password", "error");
+    if (user.status === "suspended") return showToast("Your account has been suspended. Contact support.", "error");
+    setCurrentUser(user); setView("user"); setUserTab("dashboard");
+    setLoginForm({ phone: "", password: "" });
+  }
+
+  function handleLogout() {
+    setCurrentUser(null); setIsAdmin(false);
+    setView("landing"); setTaskOpened({});
+  }
+
+  /* ── DEPOSIT ── */
+  function submitDeposit() {
+    if (!depositForm.levelId) return showToast("Select a level", "error");
+    if (!depositForm.txId.trim()) return showToast("Enter your EasyPaisa Transaction ID", "error");
+    const level = LEVELS.find(l => l.id === Number(depositForm.levelId));
+    const existingApproved = state.deposits.find(d => d.userId === currentUser.id && d.status === "approved");
+    if (existingApproved) return showToast("You already have an active plan.", "error");
+    const pending = state.deposits.find(d => d.userId === currentUser.id && d.status === "pending");
+    if (pending) return showToast("You already have a pending deposit request.", "error");
+
+    const dep = {
+      id: generateId(), userId: currentUser.id, phone: currentUser.phone,
+      levelId: level.id, levelName: level.name, amount: level.deposit,
+      txId: depositForm.txId.trim(), note: depositForm.note.trim(),
+      status: "pending", requestedAt: Date.now(), processedAt: null,
+    };
+    setState(prev => ({ ...prev, deposits: [dep, ...prev.deposits] }));
+    addAdminAlert(`💰 Deposit request: ${currentUser.phone} — ${level.name} (${formatPKR(level.deposit)}) TxID: ${dep.txId}`, "warning");
+    showToast("Deposit request submitted! Admin will verify within 24 hours.");
+    setDepositForm({ txId: "", note: "", levelId: "" });
+  }
+
+  /* ── ADMIN: APPROVE/REJECT DEPOSIT ── */
+  function processDeposit(depId, action) {
+    setState(prev => {
+      const dep = prev.deposits.find(d => d.id === depId);
+      let users = prev.users;
+      if (action === "approve") {
+        users = prev.users.map(u => {
+          if (u.id === dep.userId) {
+            // Give referral bonus to referrer
+            return { ...u, levelId: dep.levelId, depositApproved: true };
+          }
+          return u;
+        });
+        // Handle referral bonus
+        const depositor = prev.users.find(u => u.id === dep.userId);
+        if (depositor?.referredBy) {
+          const bonus = Math.round(dep.amount * REFERRAL_BONUS_PERCENT / 100);
+          users = users.map(u => {
+            if (u.id === depositor.referredBy) {
+              return { ...u, balance: u.balance + bonus, totalEarned: u.totalEarned + bonus, referralEarnings: (u.referralEarnings || 0) + bonus, referralCount: (u.referralCount || 0) + 1 };
+            }
+            return u;
+          });
+          // Notify referrer
+          setTimeout(() => {
+            const referrer = prev.users.find(u => u.id === depositor.referredBy);
+            if (referrer) pushUserNotif(referrer.id, `🎉 Your referral ${depositor.phone} deposited! You earned a bonus of ${formatPKR(bonus)}.`, "credit");
+          }, 100);
+        }
+      }
+      return {
+        ...prev,
+        deposits: prev.deposits.map(d => d.id === depId ? { ...d, status: action === "approve" ? "approved" : "rejected", processedAt: Date.now() } : d),
+        users,
+      };
+    });
+    const dep = state.deposits.find(d => d.id === depId);
+    if (dep) {
+      pushUserNotif(dep.userId,
+        action === "approve"
+          ? `✅ Your deposit of ${formatPKR(dep.amount)} has been approved! Your ${dep.levelName} plan is now active.`
+          : `❌ Your deposit request of ${formatPKR(dep.amount)} was rejected. Contact support for details.`,
+        action === "approve" ? "approved" : "rejected"
+      );
+    }
+    showToast(`Deposit ${action === "approve" ? "approved ✓" : "rejected"}`);
+  }
+
+  /* ── WITHDRAW ── */
+  function submitWithdraw() {
+    const amount = Number(withdrawForm.amount);
+    const num = withdrawForm.easyPaisaNum.replace(/\D/g, "");
+    if (!amount || amount < 100) return showToast("Minimum withdrawal is Rs 100", "error");
+    if (num.length < 11) return showToast("Enter valid EasyPaisa number", "error");
+    const u = freshUser(currentUser.id);
+    if (amount > u.balance) return showToast("Insufficient balance", "error");
+    const existing = state.withdrawals.find(w => w.userId === currentUser.id && w.status === "pending");
+    if (existing) return showToast("You already have a pending withdrawal request.", "error");
+
+    const req = {
+      id: generateId(), userId: currentUser.id, phone: currentUser.phone,
+      amount, easyPaisaNum: num, status: "pending", requestedAt: Date.now(), processedAt: null,
+    };
+    setState(prev => ({
+      ...prev,
+      withdrawals: [req, ...prev.withdrawals],
+      users: prev.users.map(u => u.id === currentUser.id ? { ...u, balance: u.balance - amount } : u),
+    }));
+    addAdminAlert(`⚠️ Withdrawal: ${currentUser.phone} — ${formatPKR(amount)} → ${num}`, "warning");
+    showToast("Withdrawal request submitted. Processing within 24 hours.");
+    setWithdrawForm({ amount: "", easyPaisaNum: "" });
+  }
+
+  /* ── ADMIN: PROCESS WITHDRAWAL ── */
+  function processWithdrawal(wId, action) {
+    const w = state.withdrawals.find(r => r.id === wId);
+    setState(prev => {
+      let users = prev.users;
+      if (action === "reject") {
+        users = prev.users.map(u => u.id === w.userId ? { ...u, balance: u.balance + w.amount } : u);
+      }
+      return {
+        ...prev,
+        withdrawals: prev.withdrawals.map(r => r.id === wId ? { ...r, status: action === "approve" ? "approved" : "rejected", processedAt: Date.now() } : r),
+        users,
+      };
+    });
+    if (w) {
+      pushUserNotif(w.userId,
+        action === "approve"
+          ? `✅ Your withdrawal of ${formatPKR(w.amount)} has been approved and sent to ${w.easyPaisaNum}.`
+          : `❌ Your withdrawal request of ${formatPKR(w.amount)} was rejected. Your balance has been restored.`,
+        action === "approve" ? "approved" : "rejected"
+      );
+    }
+    showToast(`Withdrawal ${action === "approve" ? "approved ✓" : "rejected"}`);
+  }
+
+  /* ── TASK: COMPLETE ── */
+  function completeTask(task, level) {
+    if (!taskOpened[task.id]) return showToast("Click 'Continue' to open the task first", "warning");
+    const todayKey = new Date().toISOString().split("T")[0];
+    const u = freshUser(currentUser.id);
+    const doneToday = u.taskLog?.[todayKey] || [];
+    if (doneToday.includes(task.id)) return showToast("Task already completed today", "error");
+    const reward = level.rewardPerTask;
+    setState(prev => {
+      const updated = prev.users.map(usr => {
+        if (usr.id === currentUser.id) {
+          const log = { ...(usr.taskLog || {}) };
+          log[todayKey] = [...(log[todayKey] || []), task.id];
+          return { ...usr, balance: usr.balance + reward, totalEarned: usr.totalEarned + reward, taskLog: log };
+        }
+        return usr;
+      });
+      return {
+        ...prev,
+        users: updated,
+        taskLogs: [{ id: generateId(), userId: currentUser.id, taskId: task.id, levelId: level.id, earnedAt: Date.now(), reward }, ...prev.taskLogs]
+      };
+    });
+    showToast(`+${formatPKR(reward)} earned! 🎉`);
+  }
+
+  /* ── ADMIN: ADJUST BALANCE ── */
+  function submitAdjustment() {
+    const amt = Number(adjustForm.amount);
+    if (!adjustForm.userId) return showToast("Select a user", "error");
+    if (!amt || amt <= 0) return showToast("Enter a valid amount", "error");
+    const finalAmt = adjustForm.type === "debit" ? -amt : amt;
+    const user = state.users.find(u => u.id === adjustForm.userId);
+    if (!user) return showToast("User not found", "error");
+    if (adjustForm.type === "debit" && user.balance < amt) return showToast("User has insufficient balance", "error");
+
+    setState(prev => ({
+      ...prev,
+      users: prev.users.map(u => u.id === adjustForm.userId
+        ? { ...u, balance: u.balance + finalAmt, totalEarned: adjustForm.type === "credit" ? u.totalEarned + amt : u.totalEarned }
+        : u),
+      balanceAdjustments: [{ id: generateId(), userId: adjustForm.userId, amount: finalAmt, note: adjustForm.note, ts: Date.now() }, ...prev.balanceAdjustments]
+    }));
+    pushUserNotif(adjustForm.userId,
+      adjustForm.type === "credit"
+        ? `💰 ${formatPKR(amt)} has been credited to your account. Note: ${adjustForm.note || "Admin adjustment"}`
+        : `⚠️ ${formatPKR(amt)} has been debited from your account. Note: ${adjustForm.note || "Admin adjustment"}`,
+      adjustForm.type === "credit" ? "credit" : "debit"
+    );
+    addAdminAlert(`⚖️ Balance ${adjustForm.type}: ${user.phone} — ${formatPKR(amt)} (${adjustForm.note || "no note"})`);
+    showToast(`Balance ${adjustForm.type}ed: ${formatPKR(amt)}`);
+    setAdjustForm({ userId: "", amount: "", note: "", type: "credit" });
+  }
+
+  /* ── ADMIN: BROADCAST ── */
+  function sendBroadcast() {
+    if (!broadcastMsg.message.trim()) return showToast("Enter a message", "error");
+    const targets = broadcastMsg.targetUserId
+      ? state.users.filter(u => u.id === broadcastMsg.targetUserId)
+      : state.users;
+    targets.forEach(u => pushUserNotif(u.id, `📢 ${broadcastMsg.message}`, broadcastMsg.type));
+    addAdminAlert(`📢 Broadcast sent to ${targets.length} user(s): "${broadcastMsg.message}"`);
+    showToast(`Broadcast sent to ${targets.length} user(s)!`);
+    setBroadcastMsg({ message: "", type: "info", targetUserId: "" });
+  }
+
+  /* ── USER: CHANGE PASSWORD ── */
+  function changePassword() {
+    const u = freshUser(currentUser.id);
+    if (pwForm.current !== u.password) return showToast("Current password is incorrect", "error");
+    if (pwForm.newPw.length < 6) return showToast("New password must be at least 6 characters", "error");
+    if (pwForm.newPw !== pwForm.confirm) return showToast("Passwords do not match", "error");
+    setState(prev => ({ ...prev, users: prev.users.map(usr => usr.id === u.id ? { ...usr, password: pwForm.newPw } : usr) }));
+    showToast("Password changed successfully!");
+    setPwForm({ current: "", newPw: "", confirm: "" });
+  }
+
+  /* ── ADMIN: TOGGLE USER ── */
+  function toggleUser(userId) {
+    const u = state.users.find(u => u.id === userId);
+    setState(prev => ({ ...prev, users: prev.users.map(u => u.id === userId ? { ...u, status: u.status === "active" ? "suspended" : "active" } : u) }));
+    if (u) pushUserNotif(userId, u.status === "active" ? "⛔ Your account has been suspended. Contact support." : "✅ Your account has been reactivated.", u.status === "active" ? "rejected" : "approved");
+  }
+
+  /* ── DERIVED ── */
+  const pendingDeposits    = state.deposits.filter(d => d.status === "pending");
+  const pendingWithdrawals = state.withdrawals.filter(w => w.status === "pending");
+  const pendingCount       = pendingDeposits.length + pendingWithdrawals.length;
+  const u                  = currentUser ? freshUser(currentUser.id) : null;
+  const myUserNotifs       = u ? state.userNotifs.filter(n => n.userId === u.id) : [];
+  const unreadCount        = myUserNotifs.filter(n => !n.read).length;
+
+  function markAllRead() {
+    setState(prev => ({
+      ...prev,
+      userNotifs: prev.userNotifs.map(n => n.userId === currentUser.id ? { ...n, read: true } : n)
+    }));
+  }
+
+  /* ══════════════════════════════════════════════
+     LANDING PAGE
+  ══════════════════════════════════════════════ */
+  if (view === "landing") return (
+    <div style={C.page}>
+      <nav style={C.nav}>
+        <div style={C.navLogo}>
+          <HAHMLogo size={36}/>
+          <div>
+            <div style={C.logoText}>HAHM</div>
+            <div style={C.logoSub}>Hospitality · Travel · Experiences</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button style={C.btnGhost} onClick={() => setView("login")}>Sign In</button>
+          <button style={C.btnGold} onClick={() => setView("register")}>Get Started</button>
+        </div>
+      </nav>
+
+      <div style={{ background: "linear-gradient(135deg, var(--navy) 0%, #1e3460 60%, #0d1b3e 100%)", padding: "80px 2rem 100px", textAlign: "center", position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle at 30% 50%, rgba(201,168,76,0.08) 0%, transparent 60%), radial-gradient(circle at 70% 20%, rgba(201,168,76,0.05) 0%, transparent 50%)" }}/>
+        <div style={{ position: "relative", maxWidth: 680, margin: "0 auto" }}>
+          <div style={{ display: "inline-block", background: "rgba(201,168,76,0.15)", border: "1px solid var(--gold)", borderRadius: 20, padding: "6px 18px", fontSize: 12, color: "var(--gold)", letterSpacing: 2, textTransform: "uppercase", marginBottom: 24 }}>
+            EasyPaisa · Verified Platform
+          </div>
+          <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(36px, 6vw, 68px)", fontWeight: 700, color: "#fff", lineHeight: 1.1, marginBottom: 20 }}>
+            Earn Daily Through<br/><span style={{ color: "var(--gold)" }}>Travel & Experiences</span>
+          </h1>
+          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: 40, maxWidth: 500, margin: "0 auto 40px" }}>
+            Join HAHM and earn daily returns by completing simple tasks. Invest via EasyPaisa and recover your full amount in 28 days.
+          </p>
+          <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+            <button style={{ ...C.btnGold, padding: "15px 36px", fontSize: 15 }} onClick={() => setView("register")}>Start Earning Today</button>
+            <button style={{ ...C.btnNavy, padding: "15px 36px", fontSize: 15, background: "rgba(255,255,255,0.05)", borderColor: "rgba(201,168,76,0.5)", color: "var(--gold-pale)" }} onClick={() => setView("login")}>Sign In</button>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "60px 2rem" }}>
+        <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, fontWeight: 700, textAlign: "center", color: "var(--navy)", marginBottom: 8 }}>Investment Plans</h2>
+        <p style={{ textAlign: "center", color: "var(--text-muted)", marginBottom: 40 }}>Recover 50% in 14 days · Full amount in 28 days · Refer friends for {REFERRAL_BONUS_PERCENT}% bonus</p>
+        <div style={C.grid3}>
+          {LEVELS.map(lvl => (
+            <div key={lvl.id} style={{ ...C.card, textAlign: "center", borderTop: `4px solid ${lvl.color}`, transition: "transform 0.2s" }}
+              onMouseEnter={e => e.currentTarget.style.transform = "translateY(-4px)"}
+              onMouseLeave={e => e.currentTarget.style.transform = "translateY(0)"}>
+              <div style={{ fontSize: 36, marginBottom: 10 }}>{lvl.emoji}</div>
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 700, color: "var(--navy)", marginBottom: 6 }}>{lvl.name}</div>
+              <div style={{ fontSize: 28, fontWeight: 700, color: lvl.color, marginBottom: 4 }}>{formatPKR(lvl.deposit)}</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>One-time deposit via EasyPaisa</div>
+              <div style={{ background: lvl.bg, borderRadius: 10, padding: "12px", marginBottom: 12 }}>
+                <div style={{ fontSize: 13, color: "var(--text)", fontWeight: 600 }}>{lvl.tasksPerDay} tasks/day</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{formatPKR(lvl.rewardPerTask)} per task</div>
+                <div style={{ fontSize: 12, color: "var(--success)", marginTop: 2, fontWeight: 600 }}>Daily: {formatPKR(lvl.tasksPerDay * lvl.rewardPerTask)}</div>
+              </div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>{lvl.description}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* How it works */}
+      <div style={{ background: "var(--navy)", padding: "60px 2rem" }}>
+        <div style={{ maxWidth: 900, margin: "0 auto", textAlign: "center" }}>
+          <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 32, color: "var(--gold)", marginBottom: 40 }}>How It Works</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 28 }}>
+            {[
+              ["1","Register","Create account with your EasyPaisa number"],
+              ["2","Deposit","Send to admin's EasyPaisa & submit Transaction ID"],
+              ["3","Earn","Complete daily tasks and earn every day"],
+              ["4","Refer","Share your code & earn 5% on every referral deposit"]
+            ].map(([n,t,d]) => (
+              <div key={n} style={{ textAlign: "center" }}>
+                <div style={{ width: 52, height: 52, borderRadius: "50%", background: "var(--gold)", color: "var(--navy)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 700, margin: "0 auto 14px" }}>{n}</div>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "#fff", fontWeight: 600, marginBottom: 8 }}>{t}</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", lineHeight: 1.6 }}>{d}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ background: "#0a1428", padding: "24px 2rem", textAlign: "center" }}>
+        <div style={{ fontFamily: "'Cormorant Garamond', serif", color: "var(--gold)", fontSize: 16, letterSpacing: 3, marginBottom: 6 }}>HAHM</div>
+        <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", letterSpacing: 1 }}>HOSPITALITY · TRAVEL · EXPERIENCES</div>
+        <div style={{ fontSize: 11, color: "rgba(255,255,255,0.2)", marginTop: 8 }}>© 2024 HAHM. Private Platform.</div>
+      </div>
+      <Toast toast={toast}/>
+    </div>
+  );
+
+  /* ══════════════════════════════════════════════
+     AUTH PAGES
+  ══════════════════════════════════════════════ */
+  const AuthShell = ({ children, title, sub }) => (
+    <div style={{ ...C.page, background: "linear-gradient(135deg, var(--navy) 0%, #1a2d5a 100%)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100vh", padding: "2rem" }}>
+      <div style={{ textAlign: "center", marginBottom: 28 }}>
+        <HAHMLogo size={52}/>
+        <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 28, color: "var(--gold)", letterSpacing: 4, marginTop: 12 }}>HAHM</div>
+        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.4)", letterSpacing: 3, textTransform: "uppercase", marginTop: 4 }}>Hospitality · Travel · Experiences</div>
+      </div>
+      <div style={{ background: "#fff", borderRadius: 20, padding: "2rem 2.5rem", width: "100%", maxWidth: 420, boxShadow: "0 24px 80px rgba(0,0,0,0.4)" }}>
+        <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 4 }}>{title}</div>
+        {sub && <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 24 }}>{sub}</div>}
+        {children}
+      </div>
+      <Toast toast={toast}/>
+    </div>
+  );
+
+  if (view === "login") return (
+    <AuthShell title="Welcome Back" sub="Sign in with your EasyPaisa number">
+      <div style={{ marginBottom: 16 }}>
+        <label style={C.label}>EasyPaisa Number</label>
+        <input style={C.input} type="tel" placeholder="03XX-XXXXXXX" value={loginForm.phone} onChange={e => setLoginForm(p => ({ ...p, phone: e.target.value }))} onKeyDown={e => e.key === "Enter" && handleLogin()}/>
+      </div>
+      <div style={{ marginBottom: 24 }}>
+        <label style={C.label}>Password</label>
+        <input style={C.input} type="password" placeholder="••••••••" value={loginForm.password} onChange={e => setLoginForm(p => ({ ...p, password: e.target.value }))} onKeyDown={e => e.key === "Enter" && handleLogin()}/>
+      </div>
+      <button style={{ ...C.btnGold, width: "100%", padding: "13px" }} onClick={handleLogin}>Sign In</button>
+      <div style={{ textAlign: "center", marginTop: 18, fontSize: 13, color: "var(--text-muted)" }}>
+        Don't have an account?{" "}<span style={{ color: "var(--gold)", cursor: "pointer", fontWeight: 600 }} onClick={() => setView("register")}>Register</span>
+      </div>
+      <div style={{ textAlign: "center", marginTop: 10 }}>
+        <span style={{ color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }} onClick={() => setView("landing")}>← Back to Home</span>
+      </div>
+    </AuthShell>
+  );
+
+  if (view === "register") return (
+    <AuthShell title="Create Account" sub="Register with your EasyPaisa number">
+      <div style={{ marginBottom: 14 }}>
+        <label style={C.label}>EasyPaisa Number *</label>
+        <input style={C.input} type="tel" placeholder="03XX-XXXXXXX" value={regForm.phone} onChange={e => setRegForm(p => ({ ...p, phone: e.target.value }))}/>
+      </div>
+      <div style={{ marginBottom: 14 }}>
+        <label style={C.label}>Password *</label>
+        <input style={C.input} type="password" placeholder="Min. 6 characters" value={regForm.password} onChange={e => setRegForm(p => ({ ...p, password: e.target.value }))}/>
+      </div>
+      <div style={{ marginBottom: 14 }}>
+        <label style={C.label}>Confirm Password *</label>
+        <input style={C.input} type="password" placeholder="Re-enter password" value={regForm.confirm} onChange={e => setRegForm(p => ({ ...p, confirm: e.target.value }))}/>
+      </div>
+      <div style={{ marginBottom: 24 }}>
+        <label style={C.label}>Referral Code (optional)</label>
+        <input style={C.input} type="text" placeholder="Enter referral code" value={regForm.referral} onChange={e => setRegForm(p => ({ ...p, referral: e.target.value }))}/>
+        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 5 }}>Enter a friend's code to link referral bonus</div>
+      </div>
+      <button style={{ ...C.btnGold, width: "100%", padding: "13px" }} onClick={handleRegister}>Create Account</button>
+      <div style={{ textAlign: "center", marginTop: 18, fontSize: 13, color: "var(--text-muted)" }}>
+        Already registered?{" "}<span style={{ color: "var(--gold)", cursor: "pointer", fontWeight: 600 }} onClick={() => setView("login")}>Sign In</span>
+      </div>
+      <div style={{ textAlign: "center", marginTop: 10 }}>
+        <span style={{ color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }} onClick={() => setView("landing")}>← Back to Home</span>
+      </div>
+    </AuthShell>
+  );
+
+  /* ══════════════════════════════════════════════
+     USER DASHBOARD
+  ══════════════════════════════════════════════ */
+  if (view === "user" && u) {
+    const level = u.levelId ? LEVELS.find(l => l.id === u.levelId) : null;
+    const todayKey = new Date().toISOString().split("T")[0];
+    const doneToday = u.taskLog?.[todayKey] || [];
+    const myDeposits = state.deposits.filter(d => d.userId === u.id);
+    const myWithdrawals = state.withdrawals.filter(w => w.userId === u.id);
+    const hasPendingDeposit = myDeposits.some(d => d.status === "pending");
+    const myTaskLogs = state.taskLogs.filter(t => t.userId === u.id).slice(0, 30);
+    const myAdjustments = state.balanceAdjustments.filter(a => a.userId === u.id);
+
+    return (
+      <div style={C.page}>
+        <Nav user={u} isAdmin={false} onLogout={handleLogout} activeTab={userTab} setTab={setUserTab} pendingCount={0} unreadNotifs={unreadCount}/>
+        <div style={{ maxWidth: 960, margin: "0 auto", padding: "1.5rem 1rem" }}>
+
+          {/* ── DASHBOARD ── */}
+          {userTab === "dashboard" && (
+            <div className="animate">
+              <div style={{ ...C.cardNavy, marginBottom: 20, display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+                <div style={{ flex: 1, minWidth: 200 }}>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, color: "var(--gold)", fontWeight: 700 }}>Welcome back 👋</div>
+                  <div style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, marginTop: 4 }}>📱 {u.phone} · Joined {formatDate(u.joinedAt)}</div>
+                  {level && <div style={{ ...C.badge(level.name.toLowerCase()), marginTop: 10 }}>{level.emoji} {level.name} Plan</div>}
+                  {!u.depositApproved && (
+                    <div style={{ marginTop: 12, background: "rgba(201,168,76,0.15)", border: "1px solid var(--gold)", borderRadius: 8, padding: "8px 14px", fontSize: 12, color: "var(--gold-pale)" }}>
+                      ⏳ {hasPendingDeposit ? "Deposit pending admin approval." : "No active plan. Go to 'Deposit' tab to get started."}
+                    </div>
+                  )}
+                </div>
+                {u.depositApproved && level && (
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: 1 }}>Daily Potential</div>
+                    <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 28, color: "var(--gold)", fontWeight: 700 }}>{formatPKR(level.tasksPerDay * level.rewardPerTask)}</div>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{doneToday.length}/{level.tasksPerDay} done today</div>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ ...C.grid2, marginBottom: 20 }}>
+                {[
+                  ["Current Balance", formatPKR(u.balance), "var(--gold)"],
+                  ["Total Earned", formatPKR(u.totalEarned), "var(--success)"],
+                  ["Referral Earnings", formatPKR(u.referralEarnings || 0), "#7c3aed"],
+                  ["Plan", level ? `${level.emoji} ${level.name}` : "No Plan", level ? level.color : "var(--text-muted)"],
+                ].map(([lbl, val, col]) => (
+                  <div key={lbl} style={C.card}>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>{lbl}</div>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: col, fontFamily: "'Cormorant Garamond', serif" }}>{val}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Task progress bar */}
+              {u.depositApproved && level && (
+                <div style={{ ...C.card, marginBottom: 20 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--navy)" }}>Today's Progress</span>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{doneToday.length} / {level.tasksPerDay} tasks</span>
+                  </div>
+                  <div style={{ background: "#f3f4f6", borderRadius: 8, height: 10, overflow: "hidden" }}>
+                    <div style={{ background: "linear-gradient(90deg, var(--gold), var(--success))", height: "100%", borderRadius: 8, width: `${(doneToday.length / level.tasksPerDay) * 100}%`, transition: "width 0.5s ease" }}/>
+                  </div>
+                  {doneToday.length === level.tasksPerDay && (
+                    <div style={{ marginTop: 10, fontSize: 13, color: "var(--success)", fontWeight: 600 }}>🎉 All tasks completed for today!</div>
+                  )}
+                </div>
+              )}
+
+              {/* Recent earnings */}
+              <div style={C.card}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 14 }}>Recent Earnings</div>
+                {myTaskLogs.length === 0 && myAdjustments.length === 0
+                  ? <div style={{ color: "var(--text-muted)", fontSize: 13, textAlign: "center", padding: "2rem" }}>No earnings yet. Complete tasks to start earning!</div>
+                  : [...myTaskLogs.map(log => ({ ...log, _type: "task" })), ...myAdjustments.map(a => ({ ...a, _type: "adj" }))]
+                      .sort((a, b) => (b.earnedAt || b.ts) - (a.earnedAt || a.ts))
+                      .slice(0, 20)
+                      .map(item => {
+                        if (item._type === "task") {
+                          const lvl = LEVELS.find(l => l.id === item.levelId);
+                          const task = lvl?.tasks.find(t => t.id === item.taskId);
+                          return (
+                            <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #f3f4f6" }}>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: 13, fontWeight: 500 }}>{task?.title || "Task"}</div>
+                                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{formatDate(item.earnedAt)}</div>
+                              </div>
+                              <div style={{ color: "var(--success)", fontWeight: 700, fontSize: 14 }}>+{formatPKR(item.reward)}</div>
+                            </div>
+                          );
+                        } else {
+                          return (
+                            <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #f3f4f6" }}>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: 13, fontWeight: 500 }}>{item.amount > 0 ? "💰 Admin Credit" : "⚠️ Admin Debit"}</div>
+                                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{item.note || "Balance adjustment"} · {formatDate(item.ts)}</div>
+                              </div>
+                              <div style={{ color: item.amount > 0 ? "var(--success)" : "var(--danger)", fontWeight: 700, fontSize: 14 }}>
+                                {item.amount > 0 ? "+" : ""}{formatPKR(item.amount)}
+                              </div>
+                            </div>
+                          );
+                        }
+                      })
+                }
+              </div>
+            </div>
+          )}
+
+          {/* ── TASKS ── */}
+          {userTab === "tasks" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 6 }}>Daily Tasks</div>
+              {!u.depositApproved
+                ? <div style={{ ...C.card, textAlign: "center", padding: "3rem" }}>
+                    <div style={{ fontSize: 40, marginBottom: 16 }}>🔒</div>
+                    <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, color: "var(--navy)", marginBottom: 8 }}>Tasks Locked</div>
+                    <div style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>{hasPendingDeposit ? "Your deposit is pending admin approval." : "You need an approved deposit to access tasks."}</div>
+                    {!hasPendingDeposit && <button style={C.btnGold} onClick={() => setUserTab("deposit")}>Make a Deposit →</button>}
+                  </div>
+                : !level
+                  ? <div style={{ ...C.card, color: "var(--text-muted)", textAlign: "center", padding: "3rem" }}>No plan found. Contact support.</div>
+                  : (
+                    <>
+                      <div style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 16 }}>
+                        {level.emoji} {level.name} · {doneToday.length}/{level.tasksPerDay} done · Potential: {formatPKR(level.tasksPerDay * level.rewardPerTask)}/day
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                        {level.tasks.map(task => {
+                          const done   = doneToday.includes(task.id);
+                          const opened = taskOpened[task.id];
+                          return (
+                            <div key={task.id} style={{ ...C.card, opacity: done ? 0.8 : 1, borderLeft: `4px solid ${done ? "var(--success)" : level.color}` }}>
+                              <div style={{ display: "flex", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
+                                <div style={{ flex: 1, minWidth: 180 }}>
+                                  <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4, color: "var(--navy)" }}>{task.title}</div>
+                                  <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.5 }}>{task.description}</div>
+                                  <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
+                                    🔗 <a href={task.url} target="_blank" rel="noopener noreferrer" style={{ color: level.color, textDecoration: "none" }}>{task.url}</a>
+                                  </div>
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, minWidth: 110 }}>
+                                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, fontWeight: 700, color: "var(--success)" }}>+{formatPKR(level.rewardPerTask)}</div>
+                                  {done
+                                    ? <span style={C.badge("approved")}>✓ Done</span>
+                                    : (
+                                      <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
+                                        {!opened && (
+                                          <button style={{ ...C.btnNavy, padding: "8px 16px", fontSize: 13 }}
+                                            onClick={() => { window.open(task.url, "_blank"); setTaskOpened(p => ({ ...p, [task.id]: true })); }}>
+                                            ▶ Open
+                                          </button>
+                                        )}
+                                        {opened && (
+                                          <button style={{ ...C.btnGold, padding: "8px 16px", fontSize: 13 }}
+                                            onClick={() => completeTask(task, level)}>
+                                            ✓ Complete
+                                          </button>
+                                        )}
+                                        {opened && <div style={{ fontSize: 10, color: "var(--text-muted)" }}>Opened. Click Complete.</div>}
+                                      </div>
+                                    )
+                                  }
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )
+              }
+            </div>
+          )}
+
+          {/* ── DEPOSIT ── */}
+          {userTab === "deposit" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 6 }}>Make a Deposit</div>
+              <div style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 20 }}>Send via EasyPaisa, then submit your transaction details below.</div>
+              <div style={{ ...C.cardNavy, marginBottom: 20 }}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "var(--gold)", marginBottom: 10 }}>📱 Admin EasyPaisa Account</div>
+                <div style={{ fontSize: 28, fontWeight: 700, color: "#fff", letterSpacing: 3, marginBottom: 8 }}>{EASYPAISA_ACCOUNT}</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", lineHeight: 1.7 }}>
+                  1. Open EasyPaisa app<br/>
+                  2. Send exact amount for your plan<br/>
+                  3. Note the Transaction ID from SMS<br/>
+                  4. Fill the form below and submit
+                </div>
+              </div>
+              {u.depositApproved
+                ? <div style={{ ...C.card, background: "#f0fdf4", border: "1px solid #bbf7d0", textAlign: "center", padding: "2rem" }}>
+                    <div style={{ fontSize: 32, marginBottom: 10 }}>✅</div>
+                    <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, color: "var(--success)" }}>Deposit Approved!</div>
+                    <div style={{ color: "var(--text-muted)", marginTop: 8, fontSize: 14 }}>Your {level?.name} plan is active.</div>
+                    <button style={{ ...C.btnGold, marginTop: 16 }} onClick={() => setUserTab("tasks")}>Go to Tasks →</button>
+                  </div>
+                : hasPendingDeposit
+                  ? <div style={{ ...C.card, background: "#fef9ec", border: "1px solid #fcd34d", textAlign: "center", padding: "2rem" }}>
+                      <div style={{ fontSize: 32, marginBottom: 10 }}>⏳</div>
+                      <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 20, color: "var(--warning)" }}>Deposit Pending</div>
+                      <div style={{ color: "var(--text-muted)", marginTop: 8 }}>Admin will verify within 24 hours.</div>
+                    </div>
+                  : (
+                    <div style={C.card}>
+                      <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "var(--navy)", fontWeight: 700, marginBottom: 20 }}>Submit Deposit Request</div>
+                      <div style={{ marginBottom: 16 }}>
+                        <label style={C.label}>Select Plan *</label>
+                        <select style={C.input} value={depositForm.levelId} onChange={e => setDepositForm(p => ({ ...p, levelId: e.target.value }))}>
+                          <option value="">-- Choose a plan --</option>
+                          {LEVELS.map(l => <option key={l.id} value={l.id}>{l.emoji} {l.name} — {formatPKR(l.deposit)}</option>)}
+                        </select>
+                      </div>
+                      <div style={{ marginBottom: 16 }}>
+                        <label style={C.label}>EasyPaisa Transaction ID *</label>
+                        <input style={C.input} type="text" placeholder="e.g. EP20240001XXXXXX" value={depositForm.txId} onChange={e => setDepositForm(p => ({ ...p, txId: e.target.value }))}/>
+                      </div>
+                      <div style={{ marginBottom: 24 }}>
+                        <label style={C.label}>Note (optional)</label>
+                        <input style={C.input} type="text" placeholder="Any additional info..." value={depositForm.note} onChange={e => setDepositForm(p => ({ ...p, note: e.target.value }))}/>
+                      </div>
+                      <button style={{ ...C.btnGold, width: "100%", padding: "13px" }} onClick={submitDeposit}>Submit Deposit Request</button>
+                    </div>
+                  )
+              }
+              {myDeposits.length > 0 && (
+                <div style={{ marginTop: 24 }}>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "var(--navy)", fontWeight: 700, marginBottom: 14 }}>Deposit History</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {myDeposits.map(d => (
+                      <div key={d.id} style={{ ...C.card, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 600, fontSize: 14 }}>{d.levelName} — {formatPKR(d.amount)}</div>
+                          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>TxID: {d.txId} · {formatDate(d.requestedAt)}</div>
+                        </div>
+                        <span style={C.badge(d.status)}>{d.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── WITHDRAW ── */}
+          {userTab === "withdraw" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 6 }}>Withdraw Funds</div>
+              <div style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 20 }}>Withdrawals processed within 24 hours via EasyPaisa.</div>
+              <div style={{ ...C.card, marginBottom: 20 }}>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 6 }}>Available Balance</div>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, fontWeight: 700, color: "var(--navy)", marginBottom: 20 }}>{formatPKR(u.balance)}</div>
+                <div style={{ marginBottom: 16 }}>
+                  <label style={C.label}>Amount (PKR) *</label>
+                  <input style={C.input} type="number" placeholder="Min. Rs 100" value={withdrawForm.amount} onChange={e => setWithdrawForm(p => ({ ...p, amount: e.target.value }))}/>
+                </div>
+                <div style={{ marginBottom: 24 }}>
+                  <label style={C.label}>EasyPaisa Number *</label>
+                  <input style={C.input} type="tel" placeholder="03XX-XXXXXXX" value={withdrawForm.easyPaisaNum} onChange={e => setWithdrawForm(p => ({ ...p, easyPaisaNum: e.target.value }))}/>
+                </div>
+                <button style={{ ...C.btnGold, width: "100%", padding: "13px" }} onClick={submitWithdraw}>Request Withdrawal</button>
+              </div>
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, color: "var(--navy)", fontWeight: 700, marginBottom: 14 }}>Withdrawal History</div>
+              {myWithdrawals.length === 0
+                ? <div style={{ color: "var(--text-muted)", fontSize: 13 }}>No withdrawals yet.</div>
+                : <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {myWithdrawals.map(w => (
+                      <div key={w.id} style={{ ...C.card, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 600, fontSize: 14 }}>{formatPKR(w.amount)} → {w.easyPaisaNum}</div>
+                          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{formatDate(w.requestedAt)}</div>
+                        </div>
+                        <span style={C.badge(w.status)}>{w.status}</span>
+                      </div>
+                    ))}
+                  </div>
+              }
+            </div>
+          )}
+
+          {/* ── REFERRAL ── */}
+          {userTab === "referral" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 6 }}>Referral Program</div>
+              <div style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 20 }}>Earn {REFERRAL_BONUS_PERCENT}% bonus on every friend's first deposit!</div>
+
+              <div style={{ ...C.cardNavy, marginBottom: 20, textAlign: "center" }}>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 }}>Your Referral Code</div>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 36, fontWeight: 700, color: "var(--gold)", letterSpacing: 6, marginBottom: 14 }}>{u.referralCode}</div>
+                <button style={{ ...C.btnGold, padding: "10px 28px" }}
+                  onClick={() => { navigator.clipboard?.writeText(u.referralCode); showToast("Referral code copied!"); }}>
+                  📋 Copy Code
+                </button>
+              </div>
+
+              <div style={{ ...C.grid2, marginBottom: 20 }}>
+                <div style={C.card}>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>Total Referrals</div>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 32, fontWeight: 700, color: "var(--navy)" }}>{u.referralCount || 0}</div>
+                </div>
+                <div style={C.card}>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>Referral Earnings</div>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 32, fontWeight: 700, color: "#7c3aed" }}>{formatPKR(u.referralEarnings || 0)}</div>
+                </div>
+              </div>
+
+              <div style={C.card}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 14 }}>How It Works</div>
+                {[
+                  ["1", "Share your referral code with friends"],
+                  ["2", "Friend registers using your code"],
+                  ["3", "When their deposit is approved, you get " + REFERRAL_BONUS_PERCENT + "% of their deposit amount"],
+                  ["4", "Bonus is credited to your wallet instantly"],
+                ].map(([n, t]) => (
+                  <div key={n} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "10px 0", borderBottom: "1px solid #f3f4f6" }}>
+                    <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--navy)", color: "var(--gold)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{n}</div>
+                    <div style={{ fontSize: 14, color: "var(--text)", paddingTop: 4 }}>{t}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Who you referred */}
+              {state.users.filter(usr => usr.referredBy === u.id).length > 0 && (
+                <div style={{ marginTop: 20 }}>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 14 }}>Your Referrals</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {state.users.filter(usr => usr.referredBy === u.id).map(usr => (
+                      <div key={usr.id} style={{ ...C.card, display: "flex", alignItems: "center", gap: 12 }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 600, fontSize: 14 }}>📱 {usr.phone}</div>
+                          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Joined {formatDate(usr.joinedAt)}</div>
+                        </div>
+                        <span style={C.badge(usr.depositApproved ? "approved" : "pending")}>{usr.depositApproved ? "Active" : "Pending"}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── PROFILE ── */}
+          {userTab === "profile" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 20 }}>My Profile</div>
+
+              {/* Account info */}
+              <div style={{ ...C.card, marginBottom: 20 }}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 16 }}>Account Information</div>
+                <div style={{ display: "grid", gap: 12 }}>
+                  {[
+                    ["EasyPaisa Number", u.phone],
+                    ["Account Status", u.status],
+                    ["Plan", level ? `${level.emoji} ${level.name}` : "No active plan"],
+                    ["Referral Code", u.referralCode],
+                    ["Member Since", formatDate(u.joinedAt)],
+                  ].map(([label, value]) => (
+                    <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid #f3f4f6" }}>
+                      <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{label}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: "var(--navy)" }}>{value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Change password */}
+              <div style={C.card}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 16 }}>Change Password</div>
+                <div style={{ marginBottom: 14 }}>
+                  <label style={C.label}>Current Password</label>
+                  <input style={C.input} type="password" placeholder="••••••••" value={pwForm.current} onChange={e => setPwForm(p => ({ ...p, current: e.target.value }))}/>
+                </div>
+                <div style={{ marginBottom: 14 }}>
+                  <label style={C.label}>New Password</label>
+                  <input style={C.input} type="password" placeholder="Min. 6 characters" value={pwForm.newPw} onChange={e => setPwForm(p => ({ ...p, newPw: e.target.value }))}/>
+                </div>
+                <div style={{ marginBottom: 20 }}>
+                  <label style={C.label}>Confirm New Password</label>
+                  <input style={C.input} type="password" placeholder="Re-enter new password" value={pwForm.confirm} onChange={e => setPwForm(p => ({ ...p, confirm: e.target.value }))}/>
+                </div>
+                <button style={{ ...C.btnGold, padding: "12px 28px" }} onClick={changePassword}>Update Password</button>
+              </div>
+            </div>
+          )}
+
+          {/* ── NOTIFICATIONS ── */}
+          {userTab === "notifs" && (
+            <div className="animate">
+              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", flex: 1 }}>
+                  Notifications {unreadCount > 0 && <span style={{ fontSize: 16, color: "var(--danger)" }}>({unreadCount} new)</span>}
+                </div>
+                {myUserNotifs.length > 0 && <button style={C.btnGhost} onClick={markAllRead}>Mark all read</button>}
+              </div>
+              {myUserNotifs.length === 0
+                ? <div style={{ ...C.card, color: "var(--text-muted)", textAlign: "center", padding: "3rem" }}>No notifications yet.</div>
+                : <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {myUserNotifs.map(n => {
+                      const colMap = { approved: "var(--success)", rejected: "var(--danger)", credit: "var(--success)", debit: "var(--danger)", info: "var(--gold)", warning: "var(--warning)" };
+                      return (
+                        <div key={n.id} style={{
+                          ...C.card, padding: "14px 18px",
+                          borderLeft: `4px solid ${colMap[n.type] || "var(--gold)"}`,
+                          background: n.read ? "#fff" : "#fffbf0"
+                        }}>
+                          <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                            <div style={{ flex: 1, fontSize: 13, lineHeight: 1.6 }}>{n.message}</div>
+                            <div style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap", marginTop: 2 }}>{formatDate(n.ts)}</div>
+                          </div>
+                          {!n.read && <div style={{ fontSize: 10, color: "var(--gold)", fontWeight: 600, marginTop: 4 }}>● NEW</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+              }
+            </div>
+          )}
+
+        </div>
+        <Toast toast={toast}/>
+      </div>
+    );
+  }
+
+  /* ══════════════════════════════════════════════
+     ADMIN DASHBOARD
+  ══════════════════════════════════════════════ */
+  if (view === "admin" && isAdmin) {
+    const totalDeposited = state.deposits.filter(d => d.status === "approved").reduce((s, d) => s + d.amount, 0);
+    const totalBalance   = state.users.reduce((s, u) => s + u.balance, 0);
+    const totalEarned    = state.users.reduce((s, u) => s + u.totalEarned, 0);
+    const totalWithdrawn = state.withdrawals.filter(w => w.status === "approved").reduce((s, w) => s + w.amount, 0);
+
+    return (
+      <div style={C.page}>
+        <Nav user={null} isAdmin={true} onLogout={handleLogout} activeTab={adminTab} setTab={setAdminTab} pendingCount={pendingCount} unreadNotifs={0}/>
+        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "1.5rem 1rem" }}>
+
+          {/* ── OVERVIEW ── */}
+          {adminTab === "overview" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 20 }}>Platform Overview</div>
+              <div style={{ ...C.grid3, marginBottom: 24 }}>
+                {[
+                  ["Total Users",         state.users.length,                     "var(--navy)"],
+                  ["Total Deposited",     formatPKR(totalDeposited),              "var(--gold)"],
+                  ["Total User Balance",  formatPKR(totalBalance),                "#059669"],
+                  ["Total Paid Out",      formatPKR(totalEarned),                 "#7c3aed"],
+                  ["Total Withdrawn",     formatPKR(totalWithdrawn),              "#0891b2"],
+                  ["Pending Actions",     pendingCount,                            pendingCount > 0 ? "var(--danger)" : "var(--text-muted)"],
+                ].map(([lbl,val,col]) => (
+                  <div key={lbl} style={C.card}>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>{lbl}</div>
+                    <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: col }}>{val}</div>
+                  </div>
+                ))}
+              </div>
+
+              {pendingCount > 0 && (
+                <div style={{ ...C.card, borderLeft: "4px solid var(--warning)", marginBottom: 20 }}>
+                  <div style={{ fontWeight: 700, color: "var(--warning)", marginBottom: 14 }}>⚠ Pending Actions</div>
+                  {pendingDeposits.map(d => (
+                    <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: "1px solid #f3f4f6", flexWrap: "wrap" }}>
+                      <div style={{ flex: 1 }}>
+                        <span style={{ fontWeight: 600 }}>📥 Deposit: {d.phone}</span>
+                        <span style={{ color: "var(--text-muted)", fontSize: 12, marginLeft: 8 }}>{d.levelName} · {formatPKR(d.amount)} · TxID: {d.txId}</span>
+                      </div>
+                      <button style={C.btnSuccess} onClick={() => processDeposit(d.id, "approve")}>Approve</button>
+                      <button style={C.btnDanger}  onClick={() => processDeposit(d.id, "reject")}>Reject</button>
+                    </div>
+                  ))}
+                  {pendingWithdrawals.map(w => (
+                    <div key={w.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: "1px solid #f3f4f6", flexWrap: "wrap" }}>
+                      <div style={{ flex: 1 }}>
+                        <span style={{ fontWeight: 600 }}>💸 Withdrawal: {w.phone}</span>
+                        <span style={{ color: "var(--text-muted)", fontSize: 12, marginLeft: 8 }}>{formatPKR(w.amount)} → {w.easyPaisaNum}</span>
+                      </div>
+                      <button style={C.btnSuccess} onClick={() => processWithdrawal(w.id, "approve")}>Approve</button>
+                      <button style={C.btnDanger}  onClick={() => processWithdrawal(w.id, "reject")}>Reject</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Recent registrations */}
+              {state.users.length > 0 && (
+                <div style={C.card}>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 14 }}>Recent Registrations</div>
+                  {[...state.users].sort((a,b) => b.joinedAt - a.joinedAt).slice(0,5).map(usr => (
+                    <div key={usr.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #f3f4f6" }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 600, fontSize: 14 }}>📱 {usr.phone}</div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{formatDate(usr.joinedAt)}{usr.referredBy ? " · Referred" : ""}</div>
+                      </div>
+                      <span style={C.badge(usr.depositApproved ? "approved" : "pending")}>{usr.depositApproved ? "Active" : "No Plan"}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── USERS ── */}
+          {adminTab === "users" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 20 }}>User Management ({state.users.length})</div>
+              {state.users.length === 0
+                ? <div style={{ ...C.card, color: "var(--text-muted)", textAlign: "center", padding: "3rem" }}>No users registered yet.</div>
+                : <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    {[...state.users].sort((a,b) => b.joinedAt - a.joinedAt).map(usr => {
+                      const lvl = usr.levelId ? LEVELS.find(l => l.id === usr.levelId) : null;
+                      return (
+                        <div key={usr.id} style={C.card}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                            <div style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--navy)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Cormorant Garamond', serif", fontSize: 16, fontWeight: 700, color: "var(--gold)", flexShrink: 0 }}>
+                              {usr.phone.slice(-2)}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 130 }}>
+                              <div style={{ fontWeight: 600, fontSize: 14 }}>📱 {usr.phone}</div>
+                              <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                                {formatDate(usr.joinedAt)} · Code: {usr.referralCode}
+                                {usr.referralCount > 0 ? ` · ${usr.referralCount} referral(s)` : ""}
+                              </div>
+                            </div>
+                            <div style={{ minWidth: 100 }}>
+                              <div style={{ fontSize: 10, color: "var(--text-muted)" }}>Balance</div>
+                              <div style={{ fontWeight: 700, color: "var(--navy)", fontSize: 14 }}>{formatPKR(usr.balance)}</div>
+                            </div>
+                            <div style={{ minWidth: 100 }}>
+                              <div style={{ fontSize: 10, color: "var(--text-muted)" }}>Total Earned</div>
+                              <div style={{ fontWeight: 700, color: "var(--success)", fontSize: 14 }}>{formatPKR(usr.totalEarned)}</div>
+                            </div>
+                            <div>
+                              {lvl ? <span style={C.badge(lvl.name.toLowerCase())}>{lvl.emoji} {lvl.name}</span> : <span style={C.badge("pending")}>No Plan</span>}
+                            </div>
+                            <span style={C.badge(usr.status)}>{usr.status}</span>
+                            <button style={usr.status === "active" ? C.btnDanger : C.btnSuccess} onClick={() => toggleUser(usr.id)}>
+                              {usr.status === "active" ? "Suspend" : "Activate"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+              }
+            </div>
+          )}
+
+          {/* ── DEPOSITS ── */}
+          {adminTab === "deposits" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 20 }}>
+                Deposits {pendingDeposits.length > 0 && <span style={{ fontSize: 16, color: "var(--warning)" }}>({pendingDeposits.length} pending)</span>}
+              </div>
+              {state.deposits.length === 0
+                ? <div style={{ ...C.card, color: "var(--text-muted)", textAlign: "center", padding: "3rem" }}>No deposit requests yet.</div>
+                : <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    {state.deposits.map(d => (
+                      <div key={d.id} style={{ ...C.card, borderLeft: `4px solid ${d.status === "pending" ? "var(--warning)" : d.status === "approved" ? "var(--success)" : "var(--danger)"}` }}>
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: 700 }}>📱 {d.phone}</div>
+                            <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>
+                              Plan: {d.levelName} · {formatPKR(d.amount)}<br/>
+                              TxID: <span style={{ fontFamily: "monospace", fontWeight: 600 }}>{d.txId}</span>
+                              {d.note && <><br/>Note: {d.note}</>}<br/>
+                              {formatDate(d.requestedAt)}{d.processedAt ? ` · Processed: ${formatDate(d.processedAt)}` : ""}
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                            <span style={C.badge(d.status)}>{d.status}</span>
+                            {d.status === "pending" && <>
+                              <button style={C.btnSuccess} onClick={() => processDeposit(d.id, "approve")}>✓ Approve</button>
+                              <button style={C.btnDanger}  onClick={() => processDeposit(d.id, "reject")}>✗ Reject</button>
+                            </>}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+              }
+            </div>
+          )}
+
+          {/* ── WITHDRAWALS ── */}
+          {adminTab === "withdrawals" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 20 }}>
+                Withdrawals {pendingWithdrawals.length > 0 && <span style={{ fontSize: 16, color: "var(--danger)" }}>({pendingWithdrawals.length} pending)</span>}
+              </div>
+              {state.withdrawals.length === 0
+                ? <div style={{ ...C.card, color: "var(--text-muted)", textAlign: "center", padding: "3rem" }}>No withdrawal requests yet.</div>
+                : <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    {state.withdrawals.map(w => (
+                      <div key={w.id} style={{ ...C.card, borderLeft: `4px solid ${w.status === "pending" ? "var(--danger)" : w.status === "approved" ? "var(--success)" : "var(--text-muted)"}` }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: 700 }}>📱 {w.phone}</div>
+                            <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>
+                              Amount: <strong>{formatPKR(w.amount)}</strong> → EasyPaisa: <span style={{ fontFamily: "monospace", fontWeight: 600 }}>{w.easyPaisaNum}</span><br/>
+                              {formatDate(w.requestedAt)}{w.processedAt ? ` · Processed: ${formatDate(w.processedAt)}` : ""}
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                            <span style={C.badge(w.status)}>{w.status}</span>
+                            {w.status === "pending" && <>
+                              <button style={C.btnSuccess} onClick={() => processWithdrawal(w.id, "approve")}>✓ Approve</button>
+                              <button style={C.btnDanger}  onClick={() => processWithdrawal(w.id, "reject")}>✗ Reject</button>
+                            </>}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+              }
+            </div>
+          )}
+
+          {/* ── BALANCE ADJUSTMENT ── */}
+          {adminTab === "adjust" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 6 }}>Balance Adjustment</div>
+              <div style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 20 }}>Manually credit or debit any user's balance. User will be notified.</div>
+
+              <div style={{ ...C.card, marginBottom: 24 }}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 20 }}>Adjust User Balance</div>
+                <div style={{ marginBottom: 16 }}>
+                  <label style={C.label}>Select User *</label>
+                  <select style={C.input} value={adjustForm.userId} onChange={e => setAdjustForm(p => ({ ...p, userId: e.target.value }))}>
+                    <option value="">-- Select a user --</option>
+                    {state.users.map(u => <option key={u.id} value={u.id}>📱 {u.phone} — Balance: {formatPKR(u.balance)}</option>)}
+                  </select>
+                </div>
+                <div style={{ marginBottom: 16 }}>
+                  <label style={C.label}>Type *</label>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    {["credit","debit"].map(t => (
+                      <button key={t} onClick={() => setAdjustForm(p => ({ ...p, type: t }))} style={{
+                        ...adjustForm.type === t ? (t === "credit" ? C.btnSuccess : C.btnDanger) : C.btnGhost,
+                        flex: 1, textAlign: "center", textTransform: "capitalize"
+                      }}>
+                        {t === "credit" ? "💰 Credit (Add)" : "⚠️ Debit (Remove)"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ marginBottom: 16 }}>
+                  <label style={C.label}>Amount (PKR) *</label>
+                  <input style={C.input} type="number" placeholder="Enter amount" value={adjustForm.amount} onChange={e => setAdjustForm(p => ({ ...p, amount: e.target.value }))}/>
+                </div>
+                <div style={{ marginBottom: 24 }}>
+                  <label style={C.label}>Note / Reason</label>
+                  <input style={C.input} type="text" placeholder="e.g. Bonus, correction, penalty..." value={adjustForm.note} onChange={e => setAdjustForm(p => ({ ...p, note: e.target.value }))}/>
+                </div>
+                <button style={{ ...C.btnGold, padding: "12px 32px" }} onClick={submitAdjustment}>
+                  Apply Adjustment
+                </button>
+              </div>
+
+              {/* Recent adjustments */}
+              {state.balanceAdjustments.length > 0 && (
+                <div>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 14 }}>Recent Adjustments</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {state.balanceAdjustments.slice(0, 20).map(a => {
+                      const usr = state.users.find(u => u.id === a.userId);
+                      return (
+                        <div key={a.id} style={{ ...C.card, display: "flex", alignItems: "center", gap: 12 }}>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: 600, fontSize: 14 }}>📱 {usr?.phone || "Unknown"}</div>
+                            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{a.note || "No note"} · {formatDate(a.ts)}</div>
+                          </div>
+                          <div style={{ fontWeight: 700, color: a.amount > 0 ? "var(--success)" : "var(--danger)", fontSize: 15 }}>
+                            {a.amount > 0 ? "+" : ""}{formatPKR(a.amount)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── BROADCAST ── */}
+          {adminTab === "broadcast" && (
+            <div className="animate">
+              <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", marginBottom: 6 }}>Broadcast & Notifications</div>
+              <div style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 20 }}>Send notifications to all users or a specific user.</div>
+
+              <div style={{ ...C.card, marginBottom: 24 }}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 20 }}>Send Notification</div>
+                <div style={{ marginBottom: 16 }}>
+                  <label style={C.label}>Target</label>
+                  <select style={C.input} value={broadcastMsg.targetUserId} onChange={e => setBroadcastMsg(p => ({ ...p, targetUserId: e.target.value }))}>
+                    <option value="">📢 All Users ({state.users.length})</option>
+                    {state.users.map(u => <option key={u.id} value={u.id}>📱 {u.phone}</option>)}
+                  </select>
+                </div>
+                <div style={{ marginBottom: 16 }}>
+                  <label style={C.label}>Type</label>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {[["info","ℹ Info"],["warning","⚠ Warning"],["approved","✅ Good News"],["rejected","❌ Alert"]].map(([t,l]) => (
+                      <button key={t} onClick={() => setBroadcastMsg(p => ({ ...p, type: t }))} style={{
+                        ...C.btnGhost, padding: "7px 14px", fontSize: 12,
+                        background: broadcastMsg.type === t ? "var(--navy)" : "none",
+                        color: broadcastMsg.type === t ? "var(--gold)" : "var(--text-muted)",
+                        borderColor: broadcastMsg.type === t ? "var(--gold)" : "#e5e7eb"
+                      }}>{l}</button>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ marginBottom: 24 }}>
+                  <label style={C.label}>Message *</label>
+                  <textarea style={{ ...C.input, minHeight: 90, resize: "vertical" }} placeholder="Type your message here..." value={broadcastMsg.message} onChange={e => setBroadcastMsg(p => ({ ...p, message: e.target.value }))}/>
+                </div>
+                <button style={{ ...C.btnGold, padding: "12px 32px" }} onClick={sendBroadcast}>
+                  📢 Send Notification
+                </button>
+              </div>
+
+              {/* Notification stats */}
+              <div style={C.card}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 700, color: "var(--navy)", marginBottom: 14 }}>Notification Stats</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
+                  {[
+                    ["Total Sent", state.userNotifs.length],
+                    ["Unread", state.userNotifs.filter(n => !n.read).length],
+                    ["Users Notified", new Set(state.userNotifs.map(n => n.userId)).size],
+                  ].map(([lbl, val]) => (
+                    <div key={lbl} style={{ background: "#f9fafb", borderRadius: 10, padding: "14px", textAlign: "center" }}>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 6 }}>{lbl}</div>
+                      <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)" }}>{val}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── ALERTS ── */}
+          {adminTab === "alerts" && (
+            <div className="animate">
+              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
+                <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 700, color: "var(--navy)", flex: 1 }}>System Alerts ({state.notifications.length})</div>
+                {state.notifications.length > 0 && <button style={C.btnGhost} onClick={() => setState(p => ({ ...p, notifications: [] }))}>Clear All</button>}
+              </div>
+              {state.notifications.length === 0
+                ? <div style={{ ...C.card, color: "var(--text-muted)", textAlign: "center", padding: "3rem" }}>No alerts.</div>
+                : <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {state.notifications.map(n => (
+                      <div key={n.id} style={{ ...C.card, display: "flex", alignItems: "center", gap: 12, borderLeft: `4px solid ${n.type === "warning" ? "var(--warning)" : "var(--gold)"}` }}>
+                        <div style={{ flex: 1, fontSize: 13 }}>{n.message}</div>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap" }}>{formatDate(n.ts)}</div>
+                      </div>
+                    ))}
+                  </div>
+              }
+            </div>
+          )}
+
+        </div>
+        <Toast toast={toast}/>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App/>);
+</script>
+</body>
+</html>
